@@ -43,7 +43,7 @@ logging:
   pattern:
     console: "%d{dd-MM-yyyy HH:mm:ss.SSS} [%thread] [TraceId: %X{traceId}] %-5level %logger{36} - %msg%n"
   file:
-    name: ${LOG_PATH:./logs}/:identity-service.log
+    name: ${LOG_PATH:./logs}/identity-service.log
 
   logback:
     rollingpolicy:
