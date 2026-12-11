@@ -32,6 +32,35 @@ services:
     networks:
       - app-network
 
+  loki:
+    image: grafana/loki:3.7.11
+    ports:
+      - "3100:3100"
+    command: -config.file=/etc/loki/local-config.yaml
+
+    networks:
+      - app-network
+
+  alloy:
+    image: grafana/alloy:v1.22.1
+    container_name: alloy
+    restart: always
+    command:
+      - run
+      - --server.http.listen-addr=0.0.0.0:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    ports:
+      - "127.0.0.1:12345:12345"
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - ${LOG_DIR:-/root/logs}:/var/log/springlogs:ro
+      - alloy_data:/var/lib/alloy/data
+    depends_on:
+      - loki
+    networks:
+      - app-network
+
 networks:
   app-network:
     driver: bridge
@@ -40,3 +69,4 @@ networks:
 volumes:
   prometheus_data:
   grafana_data:
+  alloy_data:

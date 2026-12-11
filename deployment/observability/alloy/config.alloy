@@ -1,0 +1,51 @@
+// Grafana Alloy: tail Spring Boot JSON log files and ship them to Loki.
+
+// Find the log files mounted from the host.
+local.file_match "spring_logs" {
+  path_targets = [{
+    "__path__" = "/var/log/springlogs/*.log",
+    "job"      = "spring",
+  }]
+  sync_period = "10s"
+}
+
+// Tail the files. Read positions are kept in Alloy's storage path
+// (a named volume), so a restart does not re-send old lines.
+loki.source.file "spring_logs" {
+  targets    = local.file_match.spring_logs.targets
+  forward_to = [loki.process.spring_logs.receiver]
+}
+
+// Parse the Logstash-format JSON written by Spring Boot structured logging.
+loki.process "spring_logs" {
+  stage.json {
+    expressions = {
+      level     = "level",
+      service   = "service",
+      timestamp = "\"@timestamp\"",
+    }
+  }
+
+  // Use the time the log was written, not the time Alloy read it.
+  stage.timestamp {
+    source = "timestamp"
+    format = "RFC3339Nano"
+  }
+
+  // Keep labels low-cardinality. traceId and other per-request values stay
+  // in the log line and can be queried with `| json` in LogQL.
+  stage.labels {
+    values = {
+      level   = "",
+      service = "",
+    }
+  }
+
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

@@ -21,11 +21,12 @@ services:
       - DBMS_CONNECTION=${DBMS_CONNECTION}
       - DBMS_USERNAME=${DBMS_USERNAME}
       - DBMS_PASSWORD=${DBMS_PASSWORD}
+      - LOG_PATH=/logs
 
     ports:
       - "8080:8080"
     volumes:
-      - "/home/ubuntu/logs:/logs"
+      - "${LOG_DIR:-/root/logs}:/logs"
     networks:
       - app-network
 
