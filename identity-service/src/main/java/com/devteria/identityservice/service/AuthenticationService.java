@@ -8,6 +8,7 @@ import java.util.StringJoiner;
 import java.util.UUID;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -89,6 +90,12 @@ public class AuthenticationService {
     }
 
     public void logout(LogoutRequest request) throws ParseException, JOSEException {
+        String userId = SecurityContextHolder.getContext().getAuthentication().getName();
+        log.atInfo().setMessage("User {} logging out")
+                .addArgument(userId)
+                .addKeyValue("userId", userId)
+                .log();
+
         try {
             var signToken = verifyToken(request.getToken(), true);
 
